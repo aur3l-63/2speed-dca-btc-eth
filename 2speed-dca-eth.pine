@@ -1,0 +1,40 @@
+//@version=5
+indicator("2-Speed DCA Email ETH - IA Ready", overlay=true)
+
+// === 1. MACRO FILTER (ROBUSTE) ===
+wma200W = request.security(syminfo.tickerid, "W", ta.wma(close, 200))
+bullBars = ta.barssince(close < wma200W)
+isBull   = bullBars >= 14
+
+// === 2. INDICATEURS LOCAUX ===
+rsi14 = ta.rsi(close, 14)
+support = ta.lowest(low, 89)[1]
+nearSupport = close <= support * 1.02
+
+// === 3. FEAR PROXY SANS API ===
+peak30 = ta.highest(close, 30)
+drawdown = (close / peak30 - 1) * 100
+fearProxy = math.min(30, math.max(0, 30 + drawdown * 1.5))
+
+// === 4. CONDITIONS DE SIGNAL ===
+perfectSignal = isBull and rsi14 < 35 and nearSupport and fearProxy <= 20
+quickSignal   = isBull and rsi14 < 35 and fearProxy <= 20
+
+// === 5. ALERTES EMAIL ===
+alertcondition(perfectSignal,
+  title="DCA PERFECT ETH",
+  message="[DCA-PERFECT] ETH @ {{close}} | RSI={{rsi14}} | Fear={{fearProxy}} | Email: a.lgn.63500@gmail.com")
+
+alertcondition(quickSignal,
+  title="DCA QUICK ETH",
+  message="[DCA-QUICK] ETH @ {{close}} | RSI={{rsi14}} | Fear={{fearProxy}} | Email: a.lgn.63500@gmail.com")
+
+// === 6. VISU SIMPLIFIÉE ===
+plot(wma200W, "WMA 200 Weekly", color=color.purple, linewidth=2)
+bgcolor(isBull ? color.new(color.green, 90) : color.new(color.red, 90))
+
+plotshape(perfectSignal, title="PERFECT", style=shape.triangleup,
+  location=location.belowbar, color=color.green, size=size.large)
+
+plotshape(quickSignal, title="QUICK", style=shape.circle,
+  location=location.belowbar, color=color.blue, size=size.normal)
